@@ -3,14 +3,62 @@
 /* Class-based dark mode, toggled from the nav */
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+/* Side-by-side hero only on screens that are wide AND landscape (laptops,
+   desktops, landscape tablets). Portrait tablets stack it, which fills
+   their tall screens better. */
+@custom-variant wide (@media (min-width: 1024px) and (min-aspect-ratio: 1/1));
+
+/*
+  Visual world: a printed editorial index. Warm paper, dark ink, one vermilion
+  proofing-pen accent. Colours are CSS variables so light and dark share one
+  set of utility names (bg-paper, text-ink, border-line, text-accent...).
+*/
+:root {
+  --paper: #f3efe6;
+  --paper-raised: #fbf9f4;
+  --ink: #1b1915;
+  --ink-soft: #4a453d;
+  --muted: #6e675c;
+  --line: #d9d1c1;
+  --accent: #b8400f;
+  --accent-ink: #ffffff;
+  --accent-hover: #9a350b;
+}
+
+.dark {
+  --paper: #13120f;
+  --paper-raised: #1c1a16;
+  --ink: #efe9de;
+  --ink-soft: #c9c1b3;
+  --muted: #9d9486;
+  --line: #34302a;
+  --accent: #f07a45;
+  --accent-ink: #13120f;
+  --accent-hover: #f6966a;
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-hover: var(--accent-hover);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
     color-scheme: light;
   }
 
@@ -19,23 +67,160 @@
   }
 
   body {
-    @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+    @apply bg-paper font-sans text-ink antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+    overflow-x: clip;
+    /* Page text can't be selected or get a blinking text cursor (Chrome and
+       Edge show one on click when caret browsing, F7, is on). Form fields
+       opt back in below. */
+    user-select: none;
+    -webkit-user-select: none;
+    caret-color: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  textarea,
+  .selectable {
+    user-select: text;
+    -webkit-user-select: text;
+    caret-color: var(--accent);
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ::selection {
-    @apply bg-emerald-700 text-white dark:bg-emerald-400 dark:text-zinc-950;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
     }
+
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 }
 
+@layer components {
+  /* One content width for every section, so left and right edges line up. */
+  .wrap {
+    width: 100%;
+    max-width: 1680px;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4.5vw, 5rem);
+  }
+
+  /* Display headings: Fraunces, optical size follows the font size. */
+  .display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.025em;
+    font-weight: 380;
+  }
+
+  /* Text link whose underline draws in from the left on hover. */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.35s var(--ease-out-expo);
+  }
+
+  .link-draw:hover,
+  .link-draw:focus-visible,
+  .link-draw[aria-current] {
+    background-size: 100% 1px;
+  }
+}
+
+/* Theme switch: the new theme's snapshot wipes in from the left edge with a
+   soft leading edge, over the old one which stays put. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-wipe 0.75s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+@keyframes theme-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Infinite marquee: the track holds the list twice and slides by half. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@utility marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+
+  &:where(:hover, :focus-within) {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Edge fade for the marquee so names slide in and out of view softly. */
+@utility fade-x {
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
+/* Buttons: one pill shape, a solid and an outline variant. */
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition duration-200 active:translate-y-px active:scale-[0.98];
+}
+
+@utility btn-primary {
+  @apply btn bg-accent text-accent-ink hover:bg-accent-hover;
+}
+
+@utility btn-ghost {
+  @apply btn border border-line text-ink hover:border-ink;
+}
+
 /* Print / Save as PDF: show only the resume section as a clean CV.
-   Forced opacity/transform resets cover scroll-reveal animations that
-   have not fired yet for off-screen content. */
+   Forced opacity/transform resets cover entrance animations. */
 @media print {
   * {
     opacity: 1 !important;
@@ -59,7 +244,7 @@
     border: none !important;
   }
 
-  #resume .mx-auto {
+  #resume .wrap {
     max-width: none !important;
     padding: 0 !important;
   }

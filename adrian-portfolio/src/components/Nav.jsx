@@ -1,77 +1,139 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { List, Moon, Sun, X } from '@phosphor-icons/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ScrollProgress } from './motion'
+import { ease } from './ease'
 
 const links = [
-  { href: '#home', label: 'Home' },
+  { href: '#projects', label: 'Work' },
   { href: '#about', label: 'About' },
-  { href: '#projects', label: 'Projects' },
   { href: '#resume', label: 'Resume' },
   { href: '#contact', label: 'Contact' },
 ]
 
+// Marks the nav link for whichever section sits under the top third of the screen.
+function useActiveSection() {
+  const [active, setActive] = useState('')
+
+  useEffect(() => {
+    const sections = links
+      .map((link) => document.querySelector(link.href))
+      .filter(Boolean)
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActive(`#${entry.target.id}`)
+        })
+      },
+      { rootMargin: '-30% 0px -65% 0px' },
+    )
+
+    sections.forEach((section) => observer.observe(section))
+    return () => observer.disconnect()
+  }, [])
+
+  return active
+}
+
+const iconButton =
+  'grid size-11 place-items-center rounded-full text-ink-soft transition hover:bg-ink/5 hover:text-ink'
+
 export default function Nav({ theme, onToggleTheme }) {
   const [open, setOpen] = useState(false)
+  const active = useActiveSection()
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event) => event.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-zinc-50/85 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/85">
-      <nav
-        aria-label="Main"
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-6"
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md">
+      <a
+        href="#main"
+        className="sr-only rounded-full bg-accent px-4 py-2 text-sm text-accent-ink focus:not-sr-only focus:absolute focus:top-3 focus:left-4"
       >
-        <a href="#home" className="flex items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-xl bg-zinc-900 font-mono text-xs font-medium text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
-            AO
-          </span>
-          <span className="hidden text-sm font-medium sm:inline">Adrian Ortega</span>
+        Skip to content
+      </a>
+
+      <nav aria-label="Main" className="wrap flex h-16 items-center justify-between">
+        <a href="#home" className="display text-xl text-ink">
+          Adrian Ortega
         </a>
 
-        <div className="hidden items-center gap-1 md:flex">
-          {links.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="rounded-xl px-3 py-2 text-sm text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-50"
-            >
-              {link.label}
-            </a>
-          ))}
+        <div className="hidden items-center gap-8 md:flex">
+          {links.map((link) => {
+            const current = active === link.href
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                aria-current={current ? 'true' : undefined}
+                className={`link-draw py-1 text-sm transition-colors ${
+                  current ? 'text-ink' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {link.label}
+              </a>
+            )
+          })}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center">
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="grid size-9 place-items-center rounded-xl text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-50"
+            className={iconButton}
           >
-            {theme === 'dark' ? <Sun size={18} weight="regular" /> : <Moon size={18} weight="regular" />}
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
-            className="grid size-9 place-items-center rounded-xl text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 md:hidden dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-50"
+            aria-controls="mobile-menu"
+            className={`${iconButton} md:hidden`}
           >
-            {open ? <X size={20} weight="regular" /> : <List size={20} weight="regular" />}
+            {open ? <X size={20} /> : <List size={20} />}
           </button>
         </div>
       </nav>
 
-      {open && (
-        <div className="border-t border-zinc-200 bg-zinc-50 px-4 py-2 md:hidden dark:border-zinc-800 dark:bg-zinc-950">
-          {links.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={() => setOpen(false)}
-              className="block rounded-xl px-3 py-2.5 text-sm text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
-            >
-              {link.label}
-            </a>
-          ))}
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="mobile-menu"
+            initial={{ height: 0 }}
+            animate={{ height: 'auto' }}
+            exit={{ height: 0 }}
+            transition={{ duration: 0.45, ease }}
+            className="overflow-hidden border-t border-line bg-paper md:hidden"
+          >
+            <div className="wrap py-3">
+              {links.map((link, i) => (
+                <motion.a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.4, delay: 0.05 + i * 0.05, ease }}
+                  className="display flex min-h-14 items-center border-b border-line text-2xl text-ink last:border-b-0"
+                >
+                  {link.label}
+                </motion.a>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <ScrollProgress />
     </header>
   )
 }

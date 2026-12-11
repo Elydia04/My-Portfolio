@@ -1,82 +1,77 @@
 import { Code, GameController, Lightning } from '@phosphor-icons/react'
-import Reveal from './Reveal'
+import { motion, useReducedMotion } from 'motion/react'
+import { inWords, liveCount } from '../data/content'
+import { SplitReveal } from './motion'
+import { ease } from './ease'
+
+const countWord = inWords(liveCount).replace(/^\w/, (c) => c.toUpperCase())
 
 const interests = [
   { icon: Code, label: 'Coding' },
-  { icon: Lightning, label: 'Technologies' },
+  { icon: Lightning, label: 'New technologies' },
   { icon: GameController, label: 'Games' },
 ]
 
-const cellClass = 'rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900/60'
-
 export default function About() {
+  const reduce = useReducedMotion()
   return (
-    <section id="about" className="border-t border-zinc-200 dark:border-zinc-800">
-      <div className="mx-auto max-w-7xl px-4 pt-12 pb-20 md:px-6 md:pt-14 md:pb-24">
-        <Reveal>
-          <h2 className="text-3xl font-medium tracking-tight md:text-4xl">About me</h2>
-        </Reveal>
+    <section id="about" className="border-b border-line py-20 md:py-28 lg:py-32">
+      <div className="wrap grid gap-12 md:grid-cols-[1fr_1.6fr] md:gap-16 xl:gap-24">
+        <SplitReveal inView className="display text-[clamp(2.5rem,6vw,5.5rem)] leading-none" parts={[{ text: 'About me' }]} />
 
-        <div className="mt-10 grid gap-4 md:grid-cols-6">
-          <Reveal className={`${cellClass} md:col-span-4`} delay={0.05}>
-            <p className="text-base leading-relaxed text-zinc-700 dark:text-zinc-300">
-              I&apos;m a third-year Information Technology student at Cavite State University, Tanza
-              Campus. Right now I&apos;m splitting my energy between two goals: becoming a
-              full-stack developer and working with data as an analyst.
-            </p>
-            <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Most of what I know came from building rather than reading. Coursework gave me the
-              fundamentals: programming logic, databases, and the languages behind them. Personal
-              projects are where those lessons stick, because a project breaks in ways a
-              classroom never does.
-            </p>
-            <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Five projects are live so far, from a Three.js first-person shooter to a resort
-              website, each one deployed and reachable by anyone with the link. Every one of them
-              taught me something new about React, TypeScript, or the work around the code, like
-              setting up a build or fixing something after launch. I&apos;m still growing the stack
-              and I plan to keep it that way.
-            </p>
-          </Reveal>
-
-          <Reveal className="md:col-span-2" delay={0.1}>
-            <img
-              src="/projects/myprofile.jpg"
-              alt="Photo of Adrian Ortega"
-              loading="lazy"
-              width="720"
-              height="720"
-              className="h-full w-full rounded-xl border border-zinc-200 object-cover dark:border-zinc-800"
-            />
-          </Reveal>
-
-          <Reveal
-            className="rounded-xl border border-emerald-200/70 bg-linear-to-br from-emerald-50 to-zinc-100 p-6 md:col-span-3 dark:border-emerald-900/60 dark:from-emerald-950/50 dark:to-zinc-900"
-            delay={0.15}
+        <div>
+          <motion.p
+            initial={reduce ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.8 }}
+            transition={{ duration: 0.9, ease }}
+            className="display text-[clamp(1.5rem,2.6vw,2.5rem)] leading-snug text-ink"
           >
-            <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              Interests outside coursework
-            </h3>
-            <ul className="mt-4 flex flex-wrap gap-2.5">
-              {interests.map(({ icon: Icon, label }) => (
-                <li
-                  key={label}
-                  className="flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-white/80 px-3.5 py-2 text-sm font-medium text-zinc-800 dark:border-zinc-700/70 dark:bg-zinc-950/60 dark:text-zinc-200"
-                >
-                  <Icon size={16} weight="regular" className="text-emerald-700 dark:text-emerald-400" />
-                  {label}
-                </li>
-              ))}
-            </ul>
-          </Reveal>
+            Most of what I know came from building rather than reading.
+          </motion.p>
 
-          <Reveal className={`${cellClass} md:col-span-3`} delay={0.2}>
-            <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Right now</h3>
-            <p className="mt-4 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Next.js and Tailwind on the front end, Python and MySQL for data work, Linux for
-              everything around it. This site is part of that practice too.
+          <div className="mt-8 max-w-[64ch] space-y-5 text-base leading-relaxed text-ink-soft md:text-lg">
+            <p>
+              I&apos;m a third-year Information Technology student at Cavite State University, Tanza
+              Campus, splitting my energy between two goals: becoming a full-stack developer and
+              working with data as an analyst.
             </p>
-          </Reveal>
+            <p>
+              Coursework gave me the fundamentals: programming logic, databases, and the languages
+              behind them. Personal projects are where those lessons stick, because a project breaks
+              in ways a classroom never does.
+            </p>
+            <p>
+              {countWord} projects are live so far, from a clinic booking system on Supabase to a
+              Three.js first-person shooter, each one deployed and reachable by anyone with the
+              link. Every one of them
+              taught me something new about React, TypeScript, or the work around the code, like
+              setting up a build or fixing something after launch.
+            </p>
+          </div>
+
+          <dl className="mt-12 grid gap-8 border-t border-line pt-8 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-muted">Right now</dt>
+              <dd className="mt-3 leading-relaxed text-ink">
+                Next.js and Tailwind on the front end, Python and MySQL for data work, Linux for
+                everything around it. This site is part of that practice too.
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">Outside coursework</dt>
+              <dd className="mt-3">
+                <ul className="space-y-2">
+                  {interests.map(({ icon: Icon, label }) => (
+                    <li key={label} className="flex items-center gap-2.5 text-ink">
+                      <Icon size={18} className="text-accent" />
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          </dl>
         </div>
       </div>
     </section>

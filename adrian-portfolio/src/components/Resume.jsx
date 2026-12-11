@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react'
-import Reveal from './Reveal'
-import { profile, skillGroups } from '../data/content'
+import { inWords, liveCount, profile, skillGroups } from '../data/content'
+import { SplitReveal } from './motion'
 
-const buttonClass =
-  'mt-8 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-800 active:scale-[0.98] print:hidden dark:bg-emerald-400 dark:text-zinc-950 dark:hover:bg-emerald-300'
+const countWord = inWords(liveCount).replace(/^\w/, (c) => c.toUpperCase())
+
+function Row({ label, children }) {
+  return (
+    <div className="grid gap-3 border-t border-line py-8 md:grid-cols-[1fr_2.2fr] md:gap-16 xl:gap-24">
+      <h3 className="text-sm text-muted">{label}</h3>
+      <div>{children}</div>
+    </div>
+  )
+}
 
 export default function Resume() {
   // The finished CV is picked up automatically the moment the PDF lands in
@@ -28,9 +36,16 @@ export default function Resume() {
     }
   }, [])
 
+  const buttonContent = (
+    <>
+      <DownloadSimple size={16} />
+      Download CV
+    </>
+  )
+
   return (
-    <section id="resume" className="border-t border-zinc-200 dark:border-zinc-800">
-      <div className="mx-auto max-w-7xl px-4 py-20 md:px-6 md:py-24">
+    <section id="resume" className="border-b border-line py-20 md:py-28 lg:py-32">
+      <div className="wrap">
         {/* Print-only letterhead: appears only when saving as PDF */}
         <div className="mb-8 hidden print:block">
           <h1 className="text-2xl font-medium tracking-tight">Adrian Ortega</h1>
@@ -39,71 +54,52 @@ export default function Resume() {
           </p>
         </div>
 
-        <Reveal>
-          <h2 className="text-3xl font-medium tracking-tight print:hidden md:text-4xl">
-            Resume
-          </h2>
-        </Reveal>
+        <div className="flex flex-wrap items-end justify-between gap-6 print:hidden">
+          <SplitReveal inView className="display text-[clamp(2.5rem,6vw,5.5rem)] leading-none" parts={[{ text: 'Resume' }]} />
+          {pdfReady ? (
+            <a href={profile.resumePath} download className="btn-primary">
+              {buttonContent}
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              title="Saves this resume section as a PDF"
+              className="btn-primary"
+            >
+              {buttonContent}
+            </button>
+          )}
+        </div>
 
-        <div className="mt-10 grid gap-12 md:grid-cols-2 md:gap-16">
-          <Reveal delay={0.05}>
-            <h3 className="text-base font-medium">Education</h3>
-            <div className="mt-4">
-              <p className="font-medium">BS Information Technology</p>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                Cavite State University, Tanza Campus
-              </p>
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-500">Currently 3rd year</p>
-            </div>
+        <div className="mt-12">
+          <Row label="Education">
+            <p className="display text-2xl text-ink">BS Information Technology</p>
+            <p className="mt-2 text-ink-soft">Cavite State University, Tanza Campus</p>
+            <p className="mt-1 text-sm text-muted">Currently in 3rd year</p>
+          </Row>
 
-            <h3 className="mt-10 text-base font-medium">Experience</h3>
-            <div className="mt-4">
-              <p className="font-medium">Self-directed project work</p>
-              <p className="mt-1 max-w-[55ch] text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                No professional IT experience yet. Five shipped personal projects are where I have
-                applied what class teaches: version control, frameworks, deployment, and working from
-                a brief.
-              </p>
-            </div>
+          <Row label="Experience">
+            <p className="display text-2xl text-ink">Self-directed project work</p>
+            <p className="mt-2 max-w-[60ch] leading-relaxed text-ink-soft">
+              No professional IT experience yet. {countWord} shipped personal projects are where I have
+              applied what class teaches: version control, frameworks, deployment, and working from
+              a brief.
+            </p>
+          </Row>
 
-            {pdfReady ? (
-              <a href={profile.resumePath} download className={buttonClass}>
-                <DownloadSimple size={16} weight="regular" />
-                Download CV
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                title="No PDF yet — saves this resume section as a PDF instead"
-                className={buttonClass}
-              >
-                <DownloadSimple size={16} weight="regular" />
-                Download CV
-              </button>
-            )}
-          </Reveal>
-
-          <Reveal delay={0.1}>
-            <h3 className="text-base font-medium">Skills</h3>
-            <div className="mt-4 space-y-6">
+          <Row label="Skills">
+            <dl className="grid gap-6 sm:grid-cols-2">
               {skillGroups.map((group) => (
                 <div key={group.label}>
-                  <h4 className="text-sm text-zinc-500 dark:text-zinc-400">{group.label}</h4>
-                  <ul className="mt-2.5 flex flex-wrap gap-2">
-                    {group.items.map((item) => (
-                      <li
-                        key={item}
-                        className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
-                      >
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
+                  <dt className="text-sm font-medium text-ink">{group.label}</dt>
+                  <dd className="mt-1.5 leading-relaxed text-ink-soft">
+                    {group.items.join(', ')}
+                  </dd>
                 </div>
               ))}
-            </div>
-          </Reveal>
+            </dl>
+          </Row>
         </div>
       </div>
     </section>

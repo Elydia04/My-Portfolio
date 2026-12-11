@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Analytics } from '@vercel/analytics/react'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
@@ -30,13 +31,30 @@ export default function App() {
     }
   }, [theme])
 
+  // The new theme wipes across the page from left to right (see
+  // ::view-transition rules in index.css). Without View Transitions support,
+  // or under reduced motion, it simply switches.
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    const apply = () => {
+      flushSync(() => setTheme(next))
+      document.documentElement.classList.toggle('dark', next === 'dark')
+    }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!document.startViewTransition || reduce) {
+      apply()
+      return
+    }
+    document.startViewTransition(apply)
+  }
+
   return (
     <>
-      <Nav theme={theme} onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} />
-      <main>
+      <Nav theme={theme} onToggleTheme={toggleTheme} />
+      <main id="main">
         <Hero />
-        <About />
         <Projects />
+        <About />
         <Resume />
         <Contact />
       </main>
