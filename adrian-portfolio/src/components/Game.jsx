@@ -51,20 +51,24 @@ function Cell({ index, cell, pops, onHit, reduce }) {
         {(kind === 'bug' || kind === 'feature') && (
           <motion.span
             key={cell.id}
-            initial={reduce ? false : { scale: 0.3, opacity: 0, rotate: -20 }}
-            animate={{ scale: 1, opacity: 1, rotate: 0 }}
-            exit={{ scale: 0.4, opacity: 0, transition: { duration: 0.15 } }}
-            transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
             className="pointer-events-none absolute inset-0 grid place-items-center"
           >
-            {kind === 'bug' ? (
-              <Bug size={34} weight="fill" className="text-accent" />
-            ) : (
-              <span className="flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 font-sans text-xs font-medium text-paper">
-                <Sparkle size={14} weight="fill" />
-                feature
-              </span>
-            )}
+            {/* Only the icon pops in, so the fuse below stays level */}
+            <motion.span
+              initial={reduce ? false : { scale: 0.3, opacity: 0, rotate: -20 }}
+              animate={{ scale: 1, opacity: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+            >
+              {kind === 'bug' ? (
+                <Bug size={34} weight="fill" className="text-accent" />
+              ) : (
+                <span className="flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 font-sans text-xs font-medium text-paper">
+                  <Sparkle size={14} weight="fill" />
+                  feature
+                </span>
+              )}
+            </motion.span>
             {/* Shrinking fuse: how long until it leaves */}
             <motion.span
               initial={{ scaleX: 1 }}
@@ -242,7 +246,9 @@ export default function Game() {
 
   const onHit = (index) => setGame((g) => hit(g, index, performance.now()))
 
-  const remaining = playing ? Math.max(0, ROUND_MS - (game.now - game.start)) : ROUND_MS
+  const remaining = playing
+    ? Math.max(0, ROUND_MS - (game.now - game.start))
+    : game.phase === 'over' ? 0 : ROUND_MS
   const multiplier = multiplierFor(game.combo)
   const newBest = game.phase === 'over' && game.score > best && game.score > 0
 
@@ -307,7 +313,7 @@ export default function Game() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.4, ease }}
-                    className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-4 text-center"
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-5 rounded-xl bg-paper-raised/85 px-4 text-center backdrop-blur-[3px]"
                   >
                     {game.phase === 'over' && (
                       <div>
